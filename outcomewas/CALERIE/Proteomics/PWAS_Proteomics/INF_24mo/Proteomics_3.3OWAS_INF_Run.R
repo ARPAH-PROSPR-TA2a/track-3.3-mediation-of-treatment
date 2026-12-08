@@ -15,7 +15,7 @@ library(tidyr)
 # -----------------------------
 # Explicit paths and parameters
 # -----------------------------
-omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/Proteomics/CALERIE_cleaned_log2_soma_matrix.csv")
+omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/Proteomics/CALERIE_proteomics_somascan_human_only_seqID_log2.csv")
 pheno_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_clinical_w_omics_crosswalks.csv")
 genetic_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_GeneticPCs_20200727.xlsx")
 outcome_path <- path.expand("~/FAST/Data/CALERIE/Raw/INF_CALERIE_24mo_Outcome.csv")
@@ -28,7 +28,9 @@ annotated_results_path <- file.path(out_dir, "Proteomics_3.3OWAS_INF_results_ann
 omics_type <- "Proteomics"
 n_cores <- 47 # 48-vCPU production host; leave one core for the OS
 checkpoint_batch_size <- 2000L
-fu_labels <- c("1" = "3mo", "2" = "6mo", "3" = "12mo", "4" = "24mo")
+fu_labels <- c(
+  "0" = "Baseline", "1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo"
+)
 
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 log_file <- file.path(out_dir, "run.log")
@@ -86,7 +88,7 @@ log_status("input QC and table preparation starting (serial)")
 
 stopifnot(!any(is.na(omics_raw)))
 stopifnot(!any(duplicated(colnames(omics_raw))))
-stopifnot(!any(duplicated(omics_raw$SampleId)))
+stopifnot(!any(duplicated(omics_raw$SlideId_SubArray)))
 
 # -----------------------------
 # Create pheno
@@ -125,10 +127,10 @@ pheno <- pheno_raw |>
   mutate(
     FU = case_when(
       FU == 0 ~ 0,
-      FU == 3 ~ 1,
-      FU == 6 ~ 2,
-      FU == 12 ~ 3,
-      FU == 24 ~ 4
+      FU == 12 ~ 1,
+      FU == 24 ~ 2,
+      FU == 3 ~ 3,
+      FU == 6 ~ 4
     ),
     FU = factor(FU, levels = c(0, 1, 2, 3, 4))
   )
@@ -136,17 +138,20 @@ pheno <- pheno_raw |>
 # -----------------------------
 # Create omics
 # -----------------------------
-shared_sample <- intersect(omics_raw$SampleId, pheno$SAMPLE_ID)
+shared_sample <- intersect(omics_raw$SlideId_SubArray, pheno$SAMPLE_ID)
 stopifnot(length(shared_sample) > 0)
 
 pheno <- pheno |>
   filter(SAMPLE_ID %in% shared_sample) |>
-  arrange(match(SAMPLE_ID, omics_raw$SampleId))
+  arrange(match(SAMPLE_ID, omics_raw$SlideId_SubArray))
+
+# Keep labels for observed FU codes only; unobserved visits are not analyzed.
+fu_labels <- fu_labels[as.character(sort(unique(pheno$FU)))]
 
 omics <- omics_raw |>
-  filter(SampleId %in% pheno$SAMPLE_ID) |>
-  arrange(match(SampleId, pheno$SAMPLE_ID)) |>
-  column_to_rownames("SampleId") |>
+  filter(SlideId_SubArray %in% pheno$SAMPLE_ID) |>
+  arrange(match(SlideId_SubArray, pheno$SAMPLE_ID)) |>
+  column_to_rownames("SlideId_SubArray") |>
   t() |>
   as.data.frame(check.names = FALSE) |>
   rownames_to_column("ANALYTE_NAME")
@@ -201,7 +206,8 @@ results <- FAST_outcome_WAS(
   n_cores = n_cores,
   checkpoint_dir = file.path(out_dir, "Proteomics_3.3OWAS_INF_checkpoints"),
   checkpoint_batch_size = checkpoint_batch_size,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(
@@ -218,6 +224,8 @@ protein_annotation <- read.csv(
   stringsAsFactors = FALSE,
   check.names = FALSE
 )
+# Analytes are named by SeqId (e.g., 10000-28); join the table on SeqId.
+protein_annotation$AptName <- protein_annotation$SeqId
 
 annotated_results <- get_annotated_results(
   results = results,
@@ -242,7 +250,8 @@ reports <- FAST_outcome_WAS_reports(
   omics = omics,
   omics_type = omics_type,
   additional_covariates = covariates,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(

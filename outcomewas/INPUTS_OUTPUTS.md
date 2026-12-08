@@ -43,7 +43,7 @@ Required columns for all runs:
 |:---|:---|:---|
 | `SAMPLE_ID` | character | Unique sample identifier; no duplicates |
 | `SUBJECT_ID` | character | Subject identifier shared across visits |
-| `FU` | factor or integer-coded numeric | Visit index; baseline is `0`; values must be consecutive integers and include `0` and `1` |
+| `FU` | factor or integer-coded numeric | Visit index; baseline is `0`; values must be consecutive integers (gaps allowed with `fu_labels`) and include `0` and `1` |
 | `TREATMENT_GROUP` | factor or integer-coded numeric | Categorical assignment; `0` = control, positive integers = active arms; control and at least one active arm required |
 | `FEMALE` | factor or integer-coded numeric | Binary sex indicator; `0` = male, `1` = female |
 
@@ -82,6 +82,8 @@ the full phenotype input, including `0`, before filtering or stratification.
 Keys and labels must be unique, nonmissing, and nonblank. The mapping describes
 omics visits; it does not change the baseline, visit order, outcome timing, or
 model. Its order has no effect. The default `NULL` preserves existing outputs.
+With labels supplied, FU codes may skip visits that have no data (for example
+`0, 1, 2, 4`); without labels they must be consecutive.
 
 Optional additional covariates:
 
@@ -450,7 +452,7 @@ allowed.
 character representations of `FU`, for example:
 
 ```r
-c("1" = "3mo", "2" = "6mo", "3" = "12mo", "4" = "24mo")
+c("1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo")
 ```
 
 Its names must be unique nonnegative-integer FU values and its values must be
@@ -787,7 +789,8 @@ that computation, and the full DNAm report runtime has not been benchmarked here
 ## Failure Behavior
 
 - Invalid required columns or invalid field types stop the run.
-- Non-consecutive `FU` encoding stops the run.
+- Non-consecutive `FU` encoding stops the run unless `fu_labels` names every
+  observed code.
 - CALERIE DNAm beta runners stop before model fitting if either the 12-month
   or 24-month baseline-paired sample set is empty.
 - Non-constant within-subject outcome, sex, or treatment stops the run.

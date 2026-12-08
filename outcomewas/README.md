@@ -116,6 +116,9 @@ The map must cover exactly the FU codes in the full phenotype input, including
 baseline `0`, with unique, nonmissing, nonblank labels. Numeric codes, visit
 order, and baseline calculations stay unchanged. These labels describe the
 omics visit, not the outcome measurement time or survival duration.
+With `fu_labels`, FU codes may skip visits that have no data (for example
+`0, 1, 2, 4`), as long as the map names every observed code. Without labels,
+codes must be consecutive.
 
 Both `coefficients` and `outcome_effects` gain `FU_LABEL` beside `FU`, and
 `metadata$fu_labels` stores the full map. OutcomeWAS fits each visit separately,
@@ -211,7 +214,9 @@ protein_annotation <- read.csv(
   stringsAsFactors = FALSE,
   check.names = FALSE
 )
-fu_labels <- c("1" = "3mo", "2" = "6mo", "3" = "12mo", "4" = "24mo")
+# CALERIE analytes are named by SeqId (e.g., 10000-28); join on SeqId.
+protein_annotation$AptName <- protein_annotation$SeqId
+fu_labels <- c("1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo")
 
 annotated_results <- get_annotated_results(
   results = results,
@@ -402,7 +407,8 @@ alone.
 
 Data requirements:
 
-- `FU` must be consecutive integers starting at `0` and must include `1`.
+- `FU` must be consecutive integers starting at `0` and must include `1`;
+  with `fu_labels`, codes may skip visits that have no data.
 - Every retained subject must have baseline and at least one follow-up sample.
 - `TREATMENT_GROUP`, `FEMALE`, and outcome values must be constant within
   `SUBJECT_ID`.

@@ -8,13 +8,13 @@ library(tidyr)
 # -----------------------------
 # Explicit paths and parameters
 # -----------------------------
-omics_raw_path <- path.expand("~/CALERIE/Metabolomics/data/OBT_log.csv")
-pheno_raw_path <- path.expand("~/CALERIE/data/Proteomics/CALERIE_clinical_w_omics_crosswalks.csv")
-genetic_pcs_path <- path.expand("~/CALERIE/data/Proteomics/CALERIE_GeneticPCs_20200727.xlsx")
-outcome_path <- path.expand("~/CALERIE/Metabolomics/3.3/data/MetS_CALERIE_24mo_Outcome.csv")
+omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/Metabolomics/OBT_log.csv")
+pheno_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_clinical_w_omics_crosswalks.csv")
+genetic_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_GeneticPCs_20200727.xlsx")
+outcome_path <- path.expand("~/FAST/Data/CALERIE/Raw/MetS_CALERIE_24mo_Outcome.csv")
 
-pipeline_repo <- path.expand("~/CALERIE/repos/3.3/track-3.3-mediation-of-treatment")
-out_dir <- path.expand("~/CALERIE/Metabolomics/3.3/OutcomeWAS/MetS_24mo")
+pipeline_repo <- path.expand("~/FAST/GitHub/track-3.3")
+out_dir <- path.expand("~/FAST/Outputs/3.3/Metabolomics_3.3OWAS_MetS_OUTPUT")
 
 omics_type <- "Metabolomics"
 n_cores <- 3
@@ -91,13 +91,18 @@ pheno <- pheno_raw |>
   mutate(
     FU = case_when(
       FU == 0 ~ 0,
-      FU == 6 ~ 1,
-      FU == 12 ~ 2,
-      FU == 24 ~ 3,
+      FU == 12 ~ 1,
+      FU == 24 ~ 2,
+      FU == 3 ~ 3,
+      FU == 6 ~ 4,
       TRUE ~ NA_real_
     ),
-    FU = factor(FU, levels = c(0, 1, 2, 3))
+    FU = factor(FU, levels = c(0, 1, 2, 3, 4))
   )
+
+fu_labels <- c(
+  "0" = "Baseline", "1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo"
+)
 
 stopifnot(!any(is.na(pheno)))
 stopifnot(!any(duplicated(pheno$SAMPLE_ID)))
@@ -111,6 +116,9 @@ stopifnot(length(shared_sample) > 0)
 pheno <- pheno |>
   filter(SAMPLE_ID %in% shared_sample) |>
   arrange(match(SAMPLE_ID, omics_raw$CLIENT_IDENTIFIER))
+
+# Keep labels for observed FU codes only; unobserved visits are not analyzed.
+fu_labels <- fu_labels[as.character(sort(unique(pheno$FU)))]
 
 omics <- omics_raw |>
   filter(CLIENT_IDENTIFIER %in% pheno$SAMPLE_ID) |>
@@ -157,7 +165,8 @@ results <- FAST_outcome_WAS(
   omics_type = omics_type,
   additional_covariates = covariates,
   n_cores = n_cores,
-  checkpoint_dir = file.path(out_dir, "checkpoints")
+  checkpoint_dir = file.path(out_dir, "checkpoints"),
+  fu_labels = fu_labels
 )
 
 saveRDS(
@@ -178,7 +187,8 @@ reports <- FAST_outcome_WAS_reports(
   pheno = pheno,
   omics = omics,
   omics_type = omics_type,
-  additional_covariates = covariates
+  additional_covariates = covariates,
+  fu_labels = fu_labels
 )
 
 saveRDS(

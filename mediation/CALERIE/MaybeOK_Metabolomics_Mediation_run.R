@@ -1,19 +1,19 @@
-repo <- "~/CALERIE/repos/3.3/track-3.3-mediation-of-treatment"
+repo <- "~/FAST/GitHub/track-3.3"
 setwd(repo)
 
 source(file.path(repo, "mediation", "main.R"))
 
-input_dir <- "~/CALERIE/Metabolomics"
-result_dir <- "~/CALERIE/Metabolomics/3.3/Mediation/output_2"
+input_dir <- "~/FAST/Outputs/"
+result_dir <- "~/FAST/Outputs/3.3/Metabolomics_3.3Med_OUTPUTS"
 dir.create(result_dir, recursive = TRUE, showWarnings = FALSE)
 
 treatment_results <- readRDS(
-  file.path(input_dir, "1.1.1", "output", "results_Metabolomics.rds")
+  file.path(input_dir, "1.1.1", "Metabolomics_1.1.1_Output", "results_Metabolomics.rds")
 )
 
 outcome_files <- list(
-  MetS_24mo = file.path(input_dir, "3.3", "OutcomeWAS", "MetS_24mo", "results.rds"),
-  INF_24mo = file.path(input_dir, "3.3", "OutcomeWAS", "INF_24mo", "results.rds")
+  MetS_24mo = file.path(input_dir, "3.3", "Metabolomics_3.3OWAS_MetS_OUTPUT", "results.rds"),
+  INF_24mo = file.path(input_dir, "3.3", "Metabolomics_3.3OWAS_INF_Output", "results.rds")
 )
 
 mediation_results_list <- lapply(names(outcome_files), function(outcome_name) {

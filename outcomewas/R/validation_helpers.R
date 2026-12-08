@@ -103,9 +103,10 @@
     stop("pheno must contain at least one follow-up sample (FU == 1)")
   }
 
+  # Codes may skip unobserved visits only when fu_labels names every code.
   unique_fu <- sort(unique(fu_num))
   expected_fu <- seq.int(0, max(unique_fu))
-  if (!identical(unique_fu, expected_fu)) {
+  if (is.null(fu_labels) && !identical(unique_fu, expected_fu)) {
     stop(
       "FU must be encoded as consecutive integers starting at 0: ",
       paste(expected_fu, collapse = ", "),

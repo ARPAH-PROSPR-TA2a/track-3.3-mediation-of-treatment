@@ -189,7 +189,7 @@ Required columns:
 |:---|:---|
 | `SAMPLE_ID` | Globally unique sample ID |
 | `SUBJECT_ID` | Subject ID repeated across visits |
-| `FU` | Integer-valued visit index; consecutive from `0`; must include `0` and `1` |
+| `FU` | Integer-valued visit index; consecutive from `0` (gaps allowed with `fu_labels`); must include `0` and `1` |
 | `TREATMENT_GROUP` | Categorical nonnegative integer codes; control `0` and at least one positive-code arm required |
 | `FEMALE` | Binary `0/1` |
 
@@ -287,7 +287,8 @@ Follow-up checks:
 - `FU` must be non-negative.
 - `FU == 0` must exist.
 - `FU == 1` must exist.
-- FU levels must be consecutive integers from `0` through `max(FU)`.
+- FU levels must be consecutive integers from `0` through `max(FU)`, unless
+  `fu_labels` names every observed code.
 
 Sex and treatment checks:
 
@@ -862,7 +863,7 @@ When `fu_labels` is provided, it must be a named character vector with unique,
 nonblank positive-integer FU names and nonblank label values. Label values may
 repeat. It must cover every FU in each result table. The function then inserts
 `FU_LABEL` immediately after `FU`. With the CALERIE mapping
-`c("1" = "3mo", "2" = "6mo", "3" = "12mo", "4" = "24mo")`, a continuous
+`c("1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo")`, a continuous
 `outcome_effects` table retains this order:
 
 ```text

@@ -8,7 +8,7 @@ result_dir <- "~/FAST/Outputs/3.3/Proteomics_3.3Med_MetS_INF"
 dir.create(result_dir, recursive = TRUE, showWarnings = FALSE)
 
 treatment_results <- readRDS(
-  file.path(input_dir, "1.1.1", "Proteomics_1.1.1_Output", "results_full_Proteomics_annotated.rds")
+  file.path(input_dir, "1.1.1", "Proteomics_1.1.1_Output", "results_full_Proteomics.rds")
 )
 
 outcome_files <- list(
