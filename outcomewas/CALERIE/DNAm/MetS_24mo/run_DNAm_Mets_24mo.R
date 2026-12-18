@@ -15,7 +15,7 @@ library(readr)
 omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/GRSet_fully_filtered_bmiq_chunk.rds")
 pheno_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_CPR_processed_pheno.rds")
 control_pc_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_control_pcs_rgset_goodsamples.csv")
-cell_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/Cell_PCs.csv")
+cell_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_CPR_EPIC_cell_counts.csv")
 outcome_path <- path.expand("~/FAST/Data/CALERIE/Raw/MetS_CALERIE_24mo_Outcome.csv")
 
 pipeline_repo <- path.expand("~/FAST/GitHub/track-3.3")
@@ -81,7 +81,7 @@ log_status(paste0("methylation scale: beta; range=", paste(beta_range, collapse 
 
 stopifnot(!any(duplicated(pheno_raw$Barcode)))
 stopifnot(!any(duplicated(control_pc$filenames)))
-stopifnot(!any(duplicated(cell_PCs$SAMPLE_ID)))
+stopifnot(!any(duplicated(cell_PCs$barcode)))
 
 # -----------------------------
 # Build phenotype table
@@ -124,7 +124,7 @@ pheno <- pheno |>
     -any_of(paste0("PC", 4:20))
   ) |>
   left_join(
-    cell_PCs |> select(SAMPLE_ID, any_of(paste0("cell_PC", 1:4))),
+    cell_PCs |> select(SAMPLE_ID = barcode, any_of(c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"))),
     by = "SAMPLE_ID"
   )
 
@@ -141,10 +141,12 @@ pheno <- pheno |>
 # -----------------------------
 # Define covariates and retain matched, complete samples (as in Track 1.1.1)
 # -----------------------------
+fu_labels <- c("0" = "Baseline", "1" = "12mo", "2" = "24mo")
+
 covariates <- c(
   c("snppc1.x", "snppc2.x", "snppc3.x"),
   c("agebl", "deidsite", "bmistrat"),
-  paste0("cell_PC", 1:4),
+  c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"),
   paste0("PC", 1:3)
 )
 
@@ -219,7 +221,8 @@ results <- FAST_outcome_WAS(
   n_cores = n_cores,
   checkpoint_dir = file.path(out_dir, paste0(output_prefix, "_checkpoints")),
   checkpoint_batch_size = checkpoint_batch_size,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(
@@ -239,7 +242,8 @@ reports <- FAST_outcome_WAS_reports(
   omics = omics,
   omics_type = omics_type,
   additional_covariates = covariates,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(

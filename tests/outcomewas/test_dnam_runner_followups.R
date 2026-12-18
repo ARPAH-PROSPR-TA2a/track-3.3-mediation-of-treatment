@@ -22,9 +22,9 @@ run_checks <- function() {
   )
   controls <- data.frame(filenames = barcodes)
   for (i in 1:20) controls[[paste0("PC", i)]] <- rnorm(length(barcodes))
-  cells <- data.frame(SAMPLE_ID = barcodes)
-  for (i in 1:4) cells[[paste0("cell_PC", i)]] <- rnorm(length(barcodes))
-  cells$cell_PC1[cells$SAMPLE_ID == "synthetic-004-base"] <- NA_real_
+  cells <- data.frame(barcode = barcodes)
+  for (column in c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu")) cells[[column]] <- runif(length(barcodes))
+  cells$CD8T[cells$barcode == "synthetic-004-base"] <- NA_real_
   probes <- head(readRDS("outcomewas/Data/FAST_epicv1_epicv2_sugden_TruD_probe_list.rds"), 4L)
   # Subject 5 has only FU1; subject 7 has only FU2. Both must contribute.
   beta_samples <- c(setdiff(barcodes, c("synthetic-005-24", "synthetic-007-12")),
@@ -85,11 +85,11 @@ run_checks <- function() {
   for (column in paste0("PC", 1:3)) {
     manual[[column]] <- controls[[column]][match(manual$Barcode, controls$filenames)]
   }
-  for (column in paste0("cell_PC", 1:4)) {
-    manual[[column]] <- cells[[column]][match(manual$Barcode, cells$SAMPLE_ID)]
+  for (column in c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu")) {
+    manual[[column]] <- cells[[column]][match(manual$Barcode, cells$barcode)]
   }
   covariates <- c("snppc1.x", "snppc2.x", "snppc3.x", "agebl", "deidsite", "bmistrat",
-                  paste0("cell_PC", 1:4), paste0("PC", 1:3))
+                  c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"), paste0("PC", 1:3))
   expected_samples <- setdiff(barcodes, c("synthetic-004-base", "synthetic-005-24",
     "synthetic-007-12", paste0("synthetic-006-", c("base", "12", "24"))))
   runners <- c(INF = "outcomewas/CALERIE/DNAm/INF_24mo/run_DNAm_INF_24mo.R",
