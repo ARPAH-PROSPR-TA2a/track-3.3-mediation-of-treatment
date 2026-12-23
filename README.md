@@ -47,6 +47,14 @@ mediation_results <- FAST_mediation(
 The repository root does not expose a default analysis entrypoint. Source the
 specific pipeline you intend to run.
 
+## Example data
+
+All participant identifiers, sample identifiers, demographic characteristics, clinical measurements, outcomes and omics measurements in these examples are simulated.
+
+The [OutcomeWAS](outcomewas/Examples/README.md) and
+[mediation](mediation/Examples/README.md) examples include scripts to
+regenerate the data and verify the saved inputs.
+
 ## Tests
 
 Run the complete implemented test suite from the repository root:

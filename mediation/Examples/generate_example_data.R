@@ -1,42 +1,63 @@
-repo_root <- normalizePath(getwd(), mustWork = TRUE)
-data_dir <- file.path(repo_root, "mediation", "Examples", "ExampleData")
+# Run from the repository root. Generate all three files without reading any data.
+args <- commandArgs(trailingOnly = TRUE)
+check_only <- identical(args, "--check")
+if (length(args) && !check_only) stop("Expected no arguments or --check.")
 
-pheno <- readRDS(file.path(data_dir, "pheno_base.rds"))
-omics <- readRDS(file.path(data_dir, "proteomics_log2.rds"))
+# Match the balanced cohort and proteomics simulation in Track 1.1.1.
+set.seed(20261216, kind = "Mersenne-Twister", normal.kind = "Inversion",
+         sample.kind = "Rejection")
+n <- 48L
+subject <- rep(seq_len(n), each = 3L)
+visit <- rep(0:2, times = n)
+female <- rep(0:1, each = n / 2)
+treated <- rep(0:1, n / 2)
+age <- runif(n, 30, 65)
+bmi <- runif(n, 21, 33)
+pheno <- data.frame(
+  SAMPLE_ID = sprintf("SAMPLE_%03d_%s", subject, c("BL", "FU1", "FU2")[visit + 1L]),
+  FU = factor(visit),
+  SUBJECT_ID = sprintf("SUBJ_%03d", subject),
+  FEMALE = factor(female[subject]),
+  TREATMENT_GROUP = factor(treated[subject]),
+  agebl = age[subject],
+  agevis = age[subject] + visit + (visit > 0) * runif(length(visit), -0.15, 0.15),
+  ethnic = sample(1:2, n, replace = TRUE)[subject],
+  race3 = sample(1:3, n, replace = TRUE)[subject],
+  mbmi = bmi[subject] - 0.4 * visit * treated[subject] + rnorm(length(visit), sd = 0.5)
+)
 
-fu <- as.integer(as.character(pheno$FU))
-baseline <- pheno[fu == 0L, , drop = FALSE]
-followup_1 <- pheno[fu == 1L, , drop = FALSE]
-subjects <- intersect(baseline$SUBJECT_ID, followup_1$SUBJECT_ID)
-baseline <- baseline[match(subjects, baseline$SUBJECT_ID), , drop = FALSE]
-followup_1 <- followup_1[match(subjects, followup_1$SUBJECT_ID), , drop = FALSE]
+m <- 60L
+baseline <- matrix(rnorm(m * n, mean = 8, sd = 0.8), nrow = m)
+shift <- matrix(rnorm(m * n, sd = 0.35), nrow = m)
+effects <- c(0.9, -0.8, 0.65, -0.55, 0.4, -0.3, rep(0, m - 6L))
+values <- baseline[, subject]
+followup <- visit > 0L
+values[, followup] <- values[, followup] + shift[, subject[followup]] +
+  outer(effects, treated[subject[followup]] * c(1, 1.25)[visit[followup]]) +
+  matrix(rnorm(m * sum(followup), sd = 0.25), nrow = m)
+colnames(values) <- pheno$SAMPLE_ID
+omics <- data.frame(ANALYTE_NAME = sprintf("PROT_%05d", seq_len(m)), values,
+                    check.names = FALSE)
 
-signal_analyte <- "PROT_00001"
-signal_row <- match(signal_analyte, omics$ANALYTE_NAME)
-if (is.na(signal_row)) stop("Missing planted signal analyte: ", signal_analyte)
-
-signal_change <-
-  as.numeric(omics[signal_row, followup_1$SAMPLE_ID]) -
-  as.numeric(omics[signal_row, baseline$SAMPLE_ID])
-treatment <- as.numeric(as.character(followup_1$TREATMENT_GROUP))
-bmi_scaled <- as.numeric(scale(followup_1$mbmi))
-signal_scaled <- as.numeric(scale(signal_change))
-
+# Give PROT_00001 a reproducible indirect effect at the first follow-up.
 set.seed(20260518)
-outcome <-
-  0.9 * signal_scaled +
-  0.4 * treatment +
-  0.25 * bmi_scaled +
-  rnorm(length(signal_scaled), sd = 0.7)
+change <- values[1L, visit == 1L] - values[1L, visit == 0L]
+outcome <- 0.9 * as.numeric(scale(change)) + 0.4 * treated +
+  0.25 * as.numeric(scale(pheno$mbmi[visit == 1L])) + rnorm(n, sd = 0.7)
+inputs <- list(
+  pheno_base = pheno,
+  proteomics_log2 = omics,
+  pheno_example = transform(pheno, OUTCOME = outcome[subject])
+)
 
-outcome_by_subject <- setNames(outcome, as.character(subjects))
-pheno$OUTCOME <- unname(outcome_by_subject[as.character(pheno$SUBJECT_ID)])
-if (anyNA(pheno$OUTCOME)) stop("Generated outcome is missing for one or more subjects.")
-
-saveRDS(pheno, file.path(data_dir, "pheno_example.rds"))
-
-cat("Mediation example phenotype generated\n")
-cat("  Subjects:       ", length(subjects), "\n", sep = "")
-cat("  Samples:        ", nrow(pheno), "\n", sep = "")
-cat("  Signal analyte: ", signal_analyte, "\n", sep = "")
-cat("  Seed:           20260518\n")
+data_dir <- file.path("mediation", "Examples", "ExampleData")
+if (!check_only) dir.create(data_dir, showWarnings = FALSE)
+for (name in names(inputs)) {
+  path <- file.path(data_dir, paste0(name, ".rds"))
+  if (check_only) {
+    if (!identical(inputs[[name]], readRDS(path))) stop("Synthetic input mismatch in ", path)
+  } else {
+    saveRDS(inputs[[name]], path)
+  }
+}
+cat(if (check_only) "Verified" else "Generated", "three simulated mediation inputs.\n")

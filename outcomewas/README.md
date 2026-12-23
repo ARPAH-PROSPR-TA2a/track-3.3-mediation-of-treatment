@@ -523,7 +523,13 @@ unchanged.
 
 ## Examples and Tests
 
-Run examples and tests from the repository root:
+All participant identifiers, sample identifiers, demographic characteristics, clinical measurements, outcomes and omics measurements in these examples are simulated.
+
+The [example inputs](Examples/README.md) are ready to use. To regenerate them
+from the repository root, run `Rscript outcomewas/Examples/generate_example_data.R`.
+The generator reads only the bundled public DNAm probe lists.
+
+Run the examples and tests from the repository root.
 
 ```bash
 Rscript outcomewas/Examples/run_proteomics_example.R

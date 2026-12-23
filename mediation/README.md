@@ -74,11 +74,15 @@ The statistical interpretation follows the no-treatment-interaction case in
 limitations of Cox products are discussed in [VanderWeele's survival mediation
 paper](https://pubmed.ncbi.nlm.nih.gov/21642779/).
 
-Documentation:
+## Example data
+
+All participant identifiers, sample identifiers, demographic characteristics, clinical measurements, outcomes and omics measurements in these examples are simulated.
+
+## Documentation
 
 - [INPUTS_OUTPUTS.md](INPUTS_OUTPUTS.md): input/output contract and interpretation.
 - [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md): validation, joins, and calculations.
-- [Examples/README.md](Examples/README.md): paired binary and synthetic multi-arm
+- [Examples/README.md](Examples/README.md): paired binary and multi-arm
   examples.
 - [CALERIE DNAm beta / INF runner](CALERIE/DNAm/INF_24mo/README.md): production
   inputs, checks, resource guidance, and outputs.

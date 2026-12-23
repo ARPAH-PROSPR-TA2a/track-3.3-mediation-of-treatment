@@ -1,21 +1,28 @@
 # Mediation Example
 
-This example uses the compact, balanced Track 1.1.1 proteomics fixture as the
-shared input to both upstream pipelines:
+All participant identifiers, sample identifiers, demographic characteristics, clinical measurements, outcomes and omics measurements in these examples are simulated.
 
-- 48 subjects;
-- follow-ups 0, 1, and 2 for every subject;
-- 12 subjects in each treatment-by-sex cell;
-- 60 proteomic analytes;
-- no missing phenotype or omics values.
+Run the example with the saved inputs from the Track 3.3 repository root.
 
-`pheno_base.rds` and `proteomics_log2.rds` are copied from the tracked Track
-1.1.1 example data. `generate_example_data.R` adds a deterministic continuous
-outcome based on the standardized FU1 change in `PROT_00001`, treatment, BMI,
-and seeded Gaussian noise. The outcome is only intended to create a stable
-pipeline test signal.
+```bash
+Rscript mediation/Examples/run_mediation_example.R
+```
 
-From the Track 3.3 repository root:
+## Reproduce the data
+
+`generate_example_data.R` uses a fixed seed to generate the same 48 participants
+and 60 proteins as the Track 1.1.1 example. Each participant has three visits,
+with 12 participants in each treatment and sex group. The script simulates
+a continuous outcome from the standardized change in `PROT_00001` at the first
+follow-up, treatment, BMI and Gaussian noise.
+
+Check the saved data without writing files.
+
+```bash
+Rscript mediation/Examples/generate_example_data.R --check
+```
+
+To regenerate the data, upstream estimates and mediation results, run
 
 ```bash
 Rscript mediation/Examples/generate_example_data.R
